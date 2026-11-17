@@ -1,9 +1,9 @@
 import uuid
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, BackgroundTasks, Depends, File, UploadFile
 from sqlalchemy.orm import Session
 
-from app.classes import service
+from app.classes import invites, service
 from app.classes.schemas import AddStudentIn, ClassCreate, ClassOut, StudentOut
 from app.core.db import get_session
 from app.core.security import require_role
@@ -48,7 +48,32 @@ def list_students(
 def add_student(
     class_id: uuid.UUID,
     data: AddStudentIn,
+    background: BackgroundTasks,
     teacher: User = Depends(teacher_only),
     session: Session = Depends(get_session),
 ):
-    return service.add_student(session, teacher, class_id, data)
+    student = service.add_student(session, teacher, class_id, data)
+    if not student.joined:  # hasn't logged in yet -> email them an invite
+        invites.invite_single(session, teacher, class_id, student.email, background)
+    return student
+
+
+@router.post("/{class_id}/invite-csv", response_model=invites.InviteResult)
+def invite_csv(
+    class_id: uuid.UUID,
+    background: BackgroundTasks,
+    file: UploadFile = File(...),
+    teacher: User = Depends(teacher_only),
+    session: Session = Depends(get_session),
+):
+    return invites.invite_from_csv(session, teacher, class_id, file, background)
+
+
+@router.delete("/{class_id}/students/{student_id}", status_code=204)
+def remove_student(
+    class_id: uuid.UUID,
+    student_id: uuid.UUID,
+    teacher: User = Depends(teacher_only),
+    session: Session = Depends(get_session),
+):
+    service.remove_student(session, teacher, class_id, student_id)

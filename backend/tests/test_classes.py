@@ -68,3 +68,12 @@ def test_cannot_add_non_student_or_other_school_student(client_as, make_user, db
     class_id = c.post("/api/classes", json={"name": "A"}).json()["class_id"]
     assert c.post(f"/api/classes/{class_id}/students", json={"email": "boss@x.com"}).status_code == 400
     assert c.post(f"/api/classes/{class_id}/students", json={"email": "kid@b.com"}).status_code == 409
+
+
+def test_teacher_removes_student_from_class(client_as, make_user):
+    c = client_as(make_user("t2@x.com", Role.teacher))
+    class_id = c.post("/api/classes", json={"name": "Art"}).json()["class_id"]
+    sid = c.post(f"/api/classes/{class_id}/students", json={"email": "k@x.com"}).json()["user_id"]
+    assert c.delete(f"/api/classes/{class_id}/students/{sid}").status_code == 204
+    assert c.get(f"/api/classes/{class_id}/students").json() == []
+    assert c.delete(f"/api/classes/{class_id}/students/{sid}").status_code == 404

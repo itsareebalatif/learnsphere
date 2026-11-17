@@ -17,10 +17,22 @@ class Settings(BaseSettings):
     supabase_anon_key: str
     supabase_service_key: str
     database_url: str
-    frontend_origin: str = "http://localhost:5173"
+    frontend_origin: str = "https://localhost:5173"
     storage_bucket: str = "course-files"
-    max_upload_mb: int = 50  # Supabase free tier allows 50 MB per file
+    resend_api_key: str = ""
+    email_from_address: str = ""
+    frontend_base_url: str = "https://localhost:5173"
+    invite_ttl_days: int = 7
+    redis_url: str = ""  # Upstash: rediss://default:<pw>@<host>:6379 ; empty = use FastAPI BackgroundTasks
+    max_upload_mb: int = 50
+    # AI gateway. Cerebras is tried first when its key is set; OpenRouter is the fallback.
+    cerebras_api_key: str = ""
+    cerebras_model: str = "llama3.1-8b"
+    openrouter_api_key: str = ""
+    openrouter_model: str = "meta-llama/llama-3.3-70b-instruct:free"
+    ai_timeout_seconds: float = 60.0
 
+    
     @property
     def cors_origins(self) -> list[str]:
         return [

@@ -106,6 +106,17 @@ def add_student(session: Session, teacher: User, class_id: uuid.UUID, data: AddS
     return _student_out(student)
 
 
+def remove_student(session: Session, teacher: User, class_id: uuid.UUID, student_id: uuid.UUID) -> None:
+    cls = get_owned_class(session, teacher, class_id)
+    enrolment = session.scalar(
+        select(Enrolment).where(Enrolment.class_id == cls.class_id, Enrolment.student_id == student_id)
+    )
+    if enrolment is None:
+        raise NotFoundError("Student is not in this class")
+    session.delete(enrolment)  # removes from the class only; the user account is kept
+    session.commit()
+
+
 def _student_out(student: User) -> StudentOut:
     return StudentOut(
         user_id=student.user_id, email=student.email,

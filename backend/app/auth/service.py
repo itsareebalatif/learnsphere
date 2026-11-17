@@ -20,6 +20,7 @@ from app.models.enums import Role
 
 logger = logging.getLogger(__name__)
 
+
 def sync_user(session: Session, identity: dict) -> User:
     raw_id = identity.get("id")
     raw_email = identity.get("email")

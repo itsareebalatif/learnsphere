@@ -1,4 +1,6 @@
+from app.models.ai_usage import AiUsage
 from app.models.base import Base
+from app.models.class_invite import ClassInvite
 from app.models.content_chunk import ContentChunk
 from app.models.course import Course
 from app.models.course_file import CourseFile
@@ -20,4 +22,6 @@ __all__ = [
     "Course",
     "CourseFile",
     "ContentChunk",
+    "ClassInvite",
+    "AiUsage",
 ]
