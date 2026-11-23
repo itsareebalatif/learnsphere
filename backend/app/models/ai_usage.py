@@ -23,8 +23,8 @@ class AiUsage(Base):
     user_id: Mapped[Optional[uuid.UUID]] = mapped_column(
         UUID(as_uuid=True), ForeignKey("users.user_id", ondelete="SET NULL"), index=True
     )
-    feature: Mapped[str] = mapped_column(String(50), nullable=False)  # e.g. "tutor", "course_builder"
-    provider: Mapped[str] = mapped_column(String(20), nullable=False)  # "cerebras" or "openrouter"
+    feature: Mapped[str] = mapped_column(String(50), nullable=False)  
+    provider: Mapped[str] = mapped_column(String(20), nullable=False) 
     model: Mapped[str] = mapped_column(String(100), nullable=False)
     prompt_tokens: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     completion_tokens: Mapped[int] = mapped_column(Integer, nullable=False, default=0)

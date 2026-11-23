@@ -4,9 +4,13 @@ from app.models.class_invite import ClassInvite
 from app.models.content_chunk import ContentChunk
 from app.models.course import Course
 from app.models.course_file import CourseFile
+from app.models.course_version import CourseVersion
 from app.models.enrolment import Enrolment
+from app.models.lesson import Lesson
 from app.models.organisation import Organisation
 from app.models.parent_link import ParentLink
+from app.models.question import Question
+from app.models.rubric import Rubric
 from app.models.school_class import SchoolClass
 from app.models.subscription import Subscription
 from app.models.user import User
@@ -24,4 +28,8 @@ __all__ = [
     "ContentChunk",
     "ClassInvite",
     "AiUsage",
+    "Lesson",
+    "Question",
+    "Rubric",
+    "CourseVersion",
 ]

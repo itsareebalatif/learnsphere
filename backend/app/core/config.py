@@ -27,8 +27,10 @@ class Settings(BaseSettings):
     max_upload_mb: int = 50
     # AI gateway. Cerebras is tried first when its key is set; OpenRouter is the fallback.
     cerebras_api_key: str = ""
+    cerebras_base_url: str = "https://api.cerebras.ai/v1"
     cerebras_model: str = "llama3.1-8b"
     openrouter_api_key: str = ""
+    openrouter_base_url: str = "https://openrouter.ai/api/v1"
     openrouter_model: str = "meta-llama/llama-3.3-70b-instruct:free"
     ai_timeout_seconds: float = 60.0
 

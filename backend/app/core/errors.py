@@ -5,6 +5,8 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from sqlalchemy.exc import IntegrityError
 
+from app.core.config import settings
+
 logger = logging.getLogger("learnsphere")
 
 
@@ -56,6 +58,12 @@ def register_error_handlers(app: FastAPI) -> None:
         return JSONResponse({"detail": "That conflicts with existing data"}, status_code=409)
 
     @app.exception_handler(Exception)
-    async def handle_unexpected(_: Request, exc: Exception) -> JSONResponse:
+    async def handle_unexpected(request: Request, exc: Exception) -> JSONResponse:
         logger.exception("Unhandled error", exc_info=exc)
-        return JSONResponse({"detail": "Something went wrong on our side"}, status_code=500)
+        # Starlette sends unhandled errors from outside the CORS middleware, so add the headers here;
+        # otherwise the browser hides the response and the user only sees "Network error".
+        headers = {}
+        origin = request.headers.get("origin")
+        if origin and origin in settings.cors_origins:
+            headers = {"Access-Control-Allow-Origin": origin, "Access-Control-Allow-Credentials": "true", "Vary": "Origin"}
+        return JSONResponse({"detail": "Something went wrong on our side"}, status_code=500, headers=headers)

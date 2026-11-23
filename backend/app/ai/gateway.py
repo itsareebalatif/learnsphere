@@ -17,9 +17,6 @@ from app.models.ai_usage import AiUsage
 
 logger = logging.getLogger(__name__)
 
-CEREBRAS_URL = "https://api.cerebras.ai/v1"
-OPENROUTER_URL = "https://openrouter.ai/api/v1"
-
 
 class AIUnavailableError(Exception):
     """No provider is configured, or every configured provider failed."""
@@ -33,18 +30,17 @@ class _Provider:
 
 
 def _providers() -> list[_Provider]:
-    """Configured providers in priority order. Built per call so env changes and tests apply."""
     providers: list[_Provider] = []
     if settings.cerebras_api_key:
         providers.append(_Provider(
             "cerebras",
-            OpenAI(base_url=CEREBRAS_URL, api_key=settings.cerebras_api_key, timeout=settings.ai_timeout_seconds),
+            OpenAI(base_url=settings.cerebras_base_url, api_key=settings.cerebras_api_key, timeout=settings.ai_timeout_seconds),
             settings.cerebras_model,
         ))
     if settings.openrouter_api_key:
         providers.append(_Provider(
             "openrouter",
-            OpenAI(base_url=OPENROUTER_URL, api_key=settings.openrouter_api_key, timeout=settings.ai_timeout_seconds),
+            OpenAI(base_url=settings.openrouter_base_url, api_key=settings.openrouter_api_key, timeout=settings.ai_timeout_seconds),
             settings.openrouter_model,
         ))
     return providers
@@ -84,6 +80,7 @@ def chat(
     user_id: uuid.UUID | None = None,
     json_mode: bool = False,
     temperature: float = 0.2,
+    max_tokens: int | None = None,
 ) -> str:
     """Send chat messages and return the reply text.
 
@@ -95,6 +92,8 @@ def chat(
         raise AIUnavailableError("No AI provider configured: set CEREBRAS_API_KEY or OPENROUTER_API_KEY")
 
     kwargs: dict = {"temperature": temperature}
+    if max_tokens:
+        kwargs["max_tokens"] = max_tokens  # a hard stop, so a rambling model cannot burn the free quota
     if json_mode:
         kwargs["response_format"] = {"type": "json_object"}
 
@@ -109,6 +108,14 @@ def chat(
             last_error = exc
             continue
         _log_usage(provider, feature, response.usage, org_id, user_id)
-        return response.choices[0].message.content or ""
+        choice = response.choices[0]
+        text = choice.message.content or ""
+        if not text.strip():
+            # Reasoning models can spend the whole token budget thinking and return nothing.
+            logger.warning("AI provider %s (%s) returned an empty reply (finish_reason=%s); trying next",
+                           provider.name, getattr(response, "model", provider.model), choice.finish_reason)
+            last_error = AIUnavailableError("The AI returned an empty reply")
+            continue
+        return text
 
     raise AIUnavailableError("All AI providers failed") from last_error

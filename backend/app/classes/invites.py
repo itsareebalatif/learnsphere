@@ -64,9 +64,12 @@ def _send_invite(email: str, class_name: str, teacher_name: str, token: str) -> 
 
 def _dispatch(background: BackgroundTasks, email: str, class_name: str, teacher_name: str, token: str) -> None:
     if settings.redis_url:
-        send_invite_task.delay(email, class_name, teacher_name, token)
-    else:
-        background.add_task(_send_invite, email, class_name, teacher_name, token)
+        try:
+            send_invite_task.delay(email, class_name, teacher_name, token)
+            return
+        except Exception:
+            logger.exception("Queue unavailable; sending the invite to %s directly", email)
+    background.add_task(_send_invite, email, class_name, teacher_name, token)
 
 
 def invite_from_csv(

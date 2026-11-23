@@ -9,6 +9,10 @@ for key, value in {
 }.items():
     os.environ.setdefault(key, value)
 
+# Tests must never reach real services, whatever is in the developer's backend/.env.
+for key in ("REDIS_URL", "CEREBRAS_API_KEY", "OPENROUTER_API_KEY", "RESEND_API_KEY"):
+    os.environ[key] = ""
+
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
@@ -66,3 +70,15 @@ def fake_storage(monkeypatch):
     monkeypatch.setattr(storage, "upload", lambda path, data, content_type: objects.__setitem__(path, data))
     monkeypatch.setattr(storage, "remove", lambda path: objects.pop(path, None))
     return objects
+
+
+@pytest.fixture(autouse=True)
+def queued(monkeypatch):
+    """Records background jobs instead of running them. Tests call ingest_file / generate_plan / generate_lessons directly."""
+    from app.ai import jobs
+
+    calls: list[tuple[str, object]] = []
+    monkeypatch.setattr(jobs, "enqueue_ingest", lambda background, file_id: calls.append(("ingest", file_id)))
+    monkeypatch.setattr(jobs, "enqueue_plan", lambda background, course_id: calls.append(("plan", course_id)))
+    monkeypatch.setattr(jobs, "enqueue_lessons", lambda background, course_id: calls.append(("lessons", course_id)))
+    return calls

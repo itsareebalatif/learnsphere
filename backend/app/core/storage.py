@@ -22,3 +22,7 @@ def upload(path: str, data: bytes, content_type: str) -> None:
 
 def remove(path: str) -> None:
     _bucket().remove([path])
+
+
+def download(path: str) -> bytes:
+    return _bucket().download(path)

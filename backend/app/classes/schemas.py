@@ -15,6 +15,8 @@ class ClassOut(BaseModel):
     term: str | None
     teacher_name: str
     student_count: int
+    course_id: uuid.UUID | None = None
+    course_title: str | None = None
     created_at: datetime
 
 
@@ -28,3 +30,7 @@ class StudentOut(BaseModel):
     email: str
     full_name: str
     joined: bool  # True once the student has logged in at least once
+
+
+class ClassCourseIn(BaseModel):
+    course_id: uuid.UUID | None = None  # null unlinks the course

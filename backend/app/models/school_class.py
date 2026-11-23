@@ -9,6 +9,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.models.base import Base
 
 if TYPE_CHECKING:
+    from app.models.course import Course
     from app.models.enrolment import Enrolment
     from app.models.user import User
 
@@ -43,6 +44,7 @@ class SchoolClass(Base):
     )
 
     teacher: Mapped["User"] = relationship()
+    course: Mapped[Optional["Course"]] = relationship()
     enrolments: Mapped[List["Enrolment"]] = relationship(
         back_populates="school_class", cascade="all, delete-orphan"
     )

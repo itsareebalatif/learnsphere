@@ -2,7 +2,7 @@ import uuid
 from typing import TYPE_CHECKING, Optional
 
 from pgvector.sqlalchemy import Vector
-from sqlalchemy import ForeignKey, Index, String, Text
+from sqlalchemy import ForeignKey, Index, Integer, String, Text
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -37,6 +37,7 @@ class ContentChunk(Base):
         nullable=False,
         index=True,
     )
+    position: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")  # order within the file
     chunk_text: Mapped[str] = mapped_column(Text, nullable=False)
     # Where it came from, e.g. "page 4", "slide 12" or "03:15" for video
     source_ref: Mapped[Optional[str]] = mapped_column(String(20))

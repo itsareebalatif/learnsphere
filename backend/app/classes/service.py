@@ -3,16 +3,17 @@ import uuid
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.classes.schemas import AddStudentIn, ClassCreate, ClassOut, StudentOut
+from app.classes.schemas import AddStudentIn, ClassCourseIn, ClassCreate, ClassOut, StudentOut
 from app.core.errors import BadRequestError, ConflictError, NotFoundError
-from app.models import Enrolment, SchoolClass, User
-from app.models.enums import Role
+from app.models import Course, Enrolment, SchoolClass, User
+from app.models.enums import CourseStatus, Role
 
 
 def _to_out(cls: SchoolClass, student_count: int) -> ClassOut:
     return ClassOut(
         class_id=cls.class_id, name=cls.name, term=cls.term,
         teacher_name=cls.teacher.full_name, student_count=student_count,
+        course_id=cls.course_id, course_title=cls.course.title if cls.course else None,
         created_at=cls.created_at,
     )
 
@@ -122,3 +123,20 @@ def _student_out(student: User) -> StudentOut:
         user_id=student.user_id, email=student.email,
         full_name=student.full_name, joined=student.auth_id is not None,
     )
+
+
+def set_class_course(session: Session, teacher: User, class_id: uuid.UUID, data: ClassCourseIn) -> ClassOut:
+    """Attach one of the teacher's own published courses to a class (or detach with null)."""
+    cls = get_owned_class(session, teacher, class_id)
+    if data.course_id is None:
+        cls.course_id = None
+    else:
+        course = session.get(Course, data.course_id)
+        if course is None or course.teacher_id != teacher.user_id:
+            raise NotFoundError("Course not found")
+        if course.status != CourseStatus.published:
+            raise BadRequestError("Publish the course before linking it to a class")
+        cls.course_id = course.course_id
+    session.commit()
+    session.refresh(cls)
+    return get_class_out(session, teacher, class_id)

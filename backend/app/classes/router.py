@@ -4,7 +4,7 @@ from fastapi import APIRouter, BackgroundTasks, Depends, File, UploadFile
 from sqlalchemy.orm import Session
 
 from app.classes import invites, service
-from app.classes.schemas import AddStudentIn, ClassCreate, ClassOut, StudentOut
+from app.classes.schemas import AddStudentIn, ClassCourseIn, ClassCreate, ClassOut, StudentOut
 from app.core.db import get_session
 from app.core.security import require_role
 from app.models import User
@@ -77,3 +77,13 @@ def remove_student(
     session: Session = Depends(get_session),
 ):
     service.remove_student(session, teacher, class_id, student_id)
+
+
+@router.put("/{class_id}/course", response_model=ClassOut)
+def set_course(
+    class_id: uuid.UUID,
+    data: ClassCourseIn,
+    teacher: User = Depends(teacher_only),
+    session: Session = Depends(get_session),
+):
+    return service.set_class_course(session, teacher, class_id, data)
