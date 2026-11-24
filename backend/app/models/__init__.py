@@ -3,6 +3,7 @@ from app.models.base import Base
 from app.models.class_invite import ClassInvite
 from app.models.content_chunk import ContentChunk
 from app.models.course import Course
+from app.models.course_enrolment import CourseEnrolment
 from app.models.course_file import CourseFile
 from app.models.course_version import CourseVersion
 from app.models.enrolment import Enrolment
@@ -13,6 +14,7 @@ from app.models.question import Question
 from app.models.rubric import Rubric
 from app.models.school_class import SchoolClass
 from app.models.subscription import Subscription
+from app.models.tutor import TutorChat, TutorMessage
 from app.models.user import User
 
 __all__ = [
@@ -32,4 +34,7 @@ __all__ = [
     "Question",
     "Rubric",
     "CourseVersion",
+    "CourseEnrolment",
+    "TutorChat",
+    "TutorMessage",
 ]

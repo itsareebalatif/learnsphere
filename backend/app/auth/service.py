@@ -191,3 +191,28 @@ def refresh_user(session: Session, data: RefreshIn) -> AuthSessionOut:
             raise UnauthorizedError("Session expired, please log in again")
         raise ServiceUnavailableError("Could not refresh the session, please try again")
     return _session_out(session, res.json())
+
+
+
+def create_confirmed_user(email: str, password: str, full_name: str) -> bool:
+    """Create a Supabase login with the email already confirmed (the invite link proved the email).
+
+    Returns False when a login for that email already exists.
+    """
+    try:
+        res = httpx.post(
+            f"{settings.supabase_url}/auth/v1/admin/users",
+            json={"email": email, "password": password, "email_confirm": True, "user_metadata": {"full_name": full_name}},
+            headers={"apikey": settings.supabase_service_key, "Authorization": f"Bearer {settings.supabase_service_key}"},
+            timeout=10,
+        )
+    except httpx.HTTPError as exc:
+        raise ServiceUnavailableError("Auth service unreachable") from exc
+    if res.status_code in (200, 201):
+        return True
+    body = _error_body(res)
+    if res.status_code in (409, 422) and (body.get("error_code") == "email_exists" or "already" in str(body.get("msg", "")).lower()):
+        return False
+    if res.status_code in (400, 422):
+        raise BadRequestError(body.get("msg") or "Could not create your account")
+    raise ServiceUnavailableError("Could not create your account, please try again")

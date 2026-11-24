@@ -7,7 +7,7 @@ from datetime import datetime, timedelta, timezone
 
 from email_validator import EmailNotValidError, validate_email
 from fastapi import BackgroundTasks, UploadFile
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -15,9 +15,11 @@ from app.classes.service import get_owned_class
 from app.classes.tasks import send_invite_task
 from app.core.email import send_invite_email
 from app.core.config import settings
-from app.core.errors import BadRequestError, PayloadTooLargeError
+from app.auth.service import create_confirmed_user
+from app.core.errors import BadRequestError, ConflictError, PayloadTooLargeError
 from app.models import Enrolment, SchoolClass, User
 from app.models.class_invite import ClassInvite
+from app.models.enums import Role
 
 logger = logging.getLogger(__name__)
 
@@ -143,3 +145,62 @@ def invite_single(
     ))
     session.commit()
     _dispatch(background, email, cls.name, teacher.full_name, token)
+
+
+
+class InviteInfo(BaseModel):
+    email: str
+    class_name: str
+    teacher_name: str
+
+
+class AcceptIn(BaseModel):
+    password: str = Field(min_length=8, max_length=128)
+    full_name: str | None = Field(default=None, max_length=120)
+
+
+class AcceptOut(BaseModel):
+    email: str
+    existing_account: bool  # True: they already had a login, so they just need to log in
+
+
+def _open_invite(session: Session, token: str) -> ClassInvite:
+    """The unused, unexpired invite for this link, or the same vague error for every failure."""
+    invite = session.scalar(select(ClassInvite).where(ClassInvite.token_hash == _hash(token)))
+    expires = invite.expires_at if invite else None
+    if expires is not None and expires.tzinfo is None:
+        expires = expires.replace(tzinfo=timezone.utc)
+    if invite is None or invite.used_at is not None or expires <= datetime.now(timezone.utc):
+        raise BadRequestError("This invite link is invalid or has expired. Ask your teacher to send a new one.")
+    return invite
+
+
+def invite_info(session: Session, token: str) -> InviteInfo:
+    invite = _open_invite(session, token)
+    cls = session.get(SchoolClass, invite.class_id)
+    return InviteInfo(email=invite.email, class_name=cls.name, teacher_name=cls.teacher.full_name)
+
+
+def accept_invite(session: Session, token: str, data: AcceptIn) -> AcceptOut:
+    """Student sets a password: we create their confirmed login, the student row and the class seat."""
+    invite = _open_invite(session, token)
+    cls = session.get(SchoolClass, invite.class_id)
+    student = session.scalar(select(User).where(User.email == invite.email))
+    if student is not None and student.role != Role.student:
+        raise BadRequestError("That email belongs to a non-student account")
+    if student is None:
+        student = User(
+            email=invite.email, full_name=(data.full_name or invite.email.split("@")[0]).strip(),
+            role=Role.student, org_id=cls.org_id,
+        )
+        session.add(student)
+        session.flush()
+    elif student.auth_id is not None:
+        raise ConflictError("You already have an account. Log in instead.")
+
+    created = create_confirmed_user(invite.email, data.password, student.full_name)
+    if session.scalar(select(Enrolment).where(Enrolment.class_id == cls.class_id, Enrolment.student_id == student.user_id)) is None:
+        session.add(Enrolment(class_id=cls.class_id, student_id=student.user_id))
+    invite.used_at = datetime.now(timezone.utc)
+    session.commit()
+    return AcceptOut(email=invite.email, existing_account=not created)

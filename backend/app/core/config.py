@@ -33,6 +33,7 @@ class Settings(BaseSettings):
     openrouter_base_url: str = "https://openrouter.ai/api/v1"
     openrouter_model: str = "meta-llama/llama-3.3-70b-instruct:free"
     ai_timeout_seconds: float = 60.0
+    tutor_daily_message_limit: int = 50  # per student per day, protects the AI budget
 
     
     @property
