@@ -13,6 +13,7 @@ from app.models.parent_link import ParentLink
 from app.models.question import Question
 from app.models.rubric import Rubric
 from app.models.school_class import SchoolClass
+from app.models.submission import Submission, SubmissionAnswer
 from app.models.subscription import Subscription
 from app.models.tutor import TutorChat, TutorMessage
 from app.models.user import User
@@ -37,4 +38,6 @@ __all__ = [
     "CourseEnrolment",
     "TutorChat",
     "TutorMessage",
+    "Submission",
+    "SubmissionAnswer",
 ]

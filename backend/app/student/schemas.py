@@ -70,3 +70,37 @@ class TutorMessageOut(BaseModel):
     @classmethod
     def _none_is_empty(cls, v):
         return v or []
+
+
+class AnswerIn(BaseModel):
+    question_id: uuid.UUID
+    answer: str = Field(default="", max_length=10_000)
+
+
+class SubmitIn(BaseModel):
+    answers: list[AnswerIn] = Field(max_length=100)
+
+
+class AnswerOut(BaseModel):
+    question_id: uuid.UUID | None
+    question_type: str
+    answer_text: str
+    status: Literal["graded", "pending"]
+    points_awarded: float | None
+    max_points: float
+    is_correct: bool | None
+    feedback: str | None
+
+    model_config = {"from_attributes": True}
+
+
+class SubmissionOut(BaseModel):
+    submission_id: uuid.UUID
+    lesson_id: uuid.UUID
+    status: Literal["graded", "pending"]
+    score: float
+    max_score: float
+    submitted_at: datetime
+    answers: list[AnswerOut]
+
+    model_config = {"from_attributes": True}

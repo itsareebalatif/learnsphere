@@ -1,11 +1,12 @@
 import uuid
+from typing import Literal
 
 from fastapi import APIRouter, BackgroundTasks, Depends, File, Response, UploadFile
 from sqlalchemy.orm import Session
 
 from app.core.db import get_session
 from app.core.security import require_role
-from app.courses import service
+from app.courses import grading, service
 from app.courses.schemas import (
     CourseCreate,
     CourseOut,
@@ -201,3 +202,21 @@ def unpublish_course(
     course_id: uuid.UUID, teacher: User = Depends(teacher_only), session: Session = Depends(get_session)
 ):
     return service.unpublish(session, teacher, course_id)
+
+
+@router.get("/{course_id}/grading", response_model=grading.GradingQueue)
+def grading_queue(
+    course_id: uuid.UUID,
+    status: Literal["pending", "graded", "all"] = "pending",
+    teacher: User = Depends(teacher_only),
+    session: Session = Depends(get_session),
+):
+    return grading.queue(session, teacher, course_id, status)
+
+
+@router.put("/grading/answers/{answer_id}", response_model=grading.GradingItem)
+def grade_answer(
+    answer_id: uuid.UUID, data: grading.GradeIn,
+    teacher: User = Depends(teacher_only), session: Session = Depends(get_session),
+):
+    return grading.grade_answer(session, teacher, answer_id, data)
